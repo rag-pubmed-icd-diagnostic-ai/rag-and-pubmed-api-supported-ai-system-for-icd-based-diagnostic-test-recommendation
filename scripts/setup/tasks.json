@@ -1,0 +1,228 @@
+{
+  "people": {
+    "helin": "HelinMengulogul",
+    "gurbet": "4613GURBET"
+  },
+  "milestones": [
+    {"title": "S0", "due": "2026-12-27", "description": "Hazırlık: repo, CI, lisanslar, ICD-API, DDXPlus. Sprint sorumlusu: Helin"},
+    {"title": "S1", "due": "2027-01-10", "description": "Semptom listesi v1, LLMClient, PubMed istemcisi. Sprint sorumlusu: Gurbet"},
+    {"title": "S2", "due": "2027-01-24", "description": "Semptom çıkarımı + normalizasyon, indeksleme, test seti v1 (sınav dönemi: hafif hedef). Sprint sorumlusu: Helin"},
+    {"title": "S3", "due": "2027-02-07", "description": "Aday tanı, kırmızı bayraklar, atıflı üretim, Streamlit v1, FastAPI, ilk ölçüm -> v0.1.0 MVP. Sprint sorumlusu: Gurbet"},
+    {"title": "S4", "due": "2027-02-21", "description": "Qdrant + hibrit arama, yeniden sıralama başlangıcı. Sprint sorumlusu: Helin"},
+    {"title": "S5", "due": "2027-03-07", "description": "Yeniden sıralama, canlı PubMed, test seti v2, PMID seti. Sprint sorumlusu: Gurbet"},
+    {"title": "S6", "due": "2027-03-21", "description": "Kanıt düzeyi rozeti, metrik hedefleri -> v0.2.0. Sprint sorumlusu: Helin"},
+    {"title": "S7", "due": "2027-04-04", "description": "JSON iz, i18n, deneylerin başlaması. Sprint sorumlusu: Gurbet"},
+    {"title": "S8", "due": "2027-04-18", "description": "Karşılaştırma deneyleri, rapor taslağı. Sprint sorumlusu: Helin"},
+    {"title": "S9", "due": "2027-05-02", "description": "Deneylerin bitmesi, sonuç tabloları -> v0.3.0. Sprint sorumlusu: Gurbet"},
+    {"title": "S10", "due": "2027-05-16", "description": "Bitirme raporu, hata düzeltme (tampon). Sprint sorumlusu: Helin"},
+    {"title": "S11", "due": "2027-05-30", "description": "Sunum, poster, demo videosu -> v1.0.0 teslim. Sprint sorumlusu: Gurbet"}
+  ],
+  "labels": [
+    {"name": "epic:E0", "color": "BFD4F2", "description": "Hazırlık"},
+    {"name": "epic:E1", "color": "C5DEF5", "description": "Semptom çıkarımı"},
+    {"name": "epic:E2", "color": "D4C5F9", "description": "Aday tanılar"},
+    {"name": "epic:E3", "color": "FEF2C0", "description": "RAG ve kanıt"},
+    {"name": "epic:E4", "color": "C2E0C6", "description": "Açıklanabilirlik ve arayüz"},
+    {"name": "epic:E5", "color": "F9D0C4", "description": "Entegrasyon ve değerlendirme"},
+    {"name": "epic:E6", "color": "E99695", "description": "Teslim"},
+    {"name": "owner:helin", "color": "1D76DB", "description": "Sorumlu: Helin"},
+    {"name": "owner:gurbet", "color": "0E8A16", "description": "Sorumlu: Gurbet"},
+    {"name": "owner:ortak", "color": "5319E7", "description": "Ortak görev"},
+    {"name": "type:task", "color": "EDEDED", "description": "Görev"},
+    {"name": "type:bug", "color": "D73A4A", "description": "Hata"}
+  ],
+  "tasks": [
+    {
+      "id": "T-01", "title": "GitHub repo, dal kuralları, issue/PR şablonları", "epic": "E0", "owner": "helin", "sprint": "S0", "req": "-",
+      "description": "Repo klasör yapısını, katkı kurallarını (CONTRIBUTING.md), issue ve PR şablonlarını kurmak; main dalını korumaya almak.",
+      "acceptance": ["Klasör yapısı README'deki gibi", "CONTRIBUTING.md, issue ve PR şablonları mevcut", "main dalı korumalı: PR + 1 onay + CI zorunlu", "Etiketler ve S0–S11 milestone'ları açık"],
+      "depends": ""
+    },
+    {
+      "id": "T-02", "title": "Docker Compose iskeleti ve GitHub Actions CI", "epic": "E0", "owner": "helin", "sprint": "S0", "req": "NFR-02",
+      "description": "docker-compose.yml ile api, ui, qdrant, icd-api, db servislerinin iskeletini kurmak; her PR'da ruff ve pytest çalıştıran CI iş akışını eklemek.",
+      "acceptance": ["docker compose up hatasız başlıyor (servisler boş da olsa)", ".github/workflows/ci.yml her PR'da ruff + pytest çalıştırıyor", "CI rozeti README'de"],
+      "depends": "T-01"
+    },
+    {
+      "id": "T-03", "title": "NCBI ve Gemini API anahtarları, .env.example", "epic": "E0", "owner": "helin", "sprint": "S0", "req": "NFR-05",
+      "description": "NCBI API anahtarı ve Gemini API anahtarlarını almak; tüm ayarların listelendiği .env.example dosyasını ve config.py'yi yazmak.",
+      "acceptance": [".env.example tüm anahtarları boş değerle listeliyor", "config.py ayarları .env'den okuyor", ".env .gitignore'da; repoda hiçbir anahtar yok"],
+      "depends": "T-01"
+    },
+    {
+      "id": "T-04", "title": "UMLS lisans onayı ve UTS API anahtarı", "epic": "E0", "owner": "gurbet", "sprint": "S0", "req": "-",
+      "description": "UMLS lisans başvurusunun onayını takip etmek (başvuru yapıldı), onaydan sonra UTS profilinden API anahtarını almak ve bir test sorgusu yapmak.",
+      "acceptance": ["Lisans onay e-postası geldi", "UMLS REST API'ye bir CUI sorgusu (örn. C0015967) başarıyla yapıldı", "Anahtar yalnızca .env'de"],
+      "depends": ""
+    },
+    {
+      "id": "T-05", "title": "ICD-11 API'yi Docker'da çalıştırmak, test sorgusu", "epic": "E0", "owner": "gurbet", "sprint": "S0", "req": "FR-04",
+      "description": "WHO'nun resmi whoicd/icd-api Docker imajını yerelde çalıştırmak; MMS linearizasyonunda bir kodu ve Türkçe adını sorgulamak.",
+      "acceptance": ["Container yerelde çalışıyor", "Bir ICD-11 kodu için İngilizce ve Türkçe ad alındı", "Kurulum adımları README'ye eklendi"],
+      "depends": ""
+    },
+    {
+      "id": "T-06", "title": "DDXPlus'ı indirip incelemek, tanı listesini çıkarmak", "epic": "E0", "owner": "gurbet", "sprint": "S0", "req": "-",
+      "description": "DDXPlus veri setini indirmek, yapısını (patoloji, semptom/evidence kodları, ayırıcı tanı) incelemek ve içindeki tanıların listesini çıkarmak.",
+      "acceptance": ["data/raw/ altında indirildi (git'e girmedi)", "Tanı listesi ve sayıları kısa bir notta (docs/) özetlendi", "Tanıların ICD karşılıkları için ilk eşleme denemesi yapıldı"],
+      "depends": ""
+    },
+    {
+      "id": "T-07", "title": "Standart semptom listesi v1 (TR/EN eş anlamlılar)", "epic": "E1", "owner": "gurbet", "sprint": "S1", "req": "FR-03",
+      "description": "Symptom Ontology ve UMLS 'Sign or Symptom' (T184) kavramlarından standart semptom listesini oluşturmak; Türkçe ve İngilizce eş anlamlıları eklemek.",
+      "acceptance": ["data/processed/symptom_list.csv: cui, term_en, synonyms_en, synonyms_tr, source", "DDXPlus'taki semptomların tamamı listede karşılığa sahip", "scripts/build_symptom_list.py ile tekrar üretilebiliyor"],
+      "depends": "T-04, T-06"
+    },
+    {
+      "id": "T-08", "title": "LLMClient arayüzü (Gemini + Ollama)", "epic": "E1", "owner": "helin", "sprint": "S1", "req": "NFR-03",
+      "description": "Tüm LLM çağrılarının geçtiği tek arayüzü yazmak: metin üretme ve JSON şemasına uygun yapılandırılmış çıktı. Gemini ve Ollama sağlayıcıları; testler için sahte (mock) sağlayıcı. Gurbet buna ihtiyaç duyduğu için S1'in ilk haftasında bitmeli.",
+      "acceptance": ["LLM_PROVIDER ayarıyla sağlayıcı değişiyor", "Pydantic şemasına uygun JSON çıktı döndüren bir metot var", "Hata ve zaman aşımında yeniden deneme var", "Mock sağlayıcıyla birim testleri geçiyor"],
+      "depends": "T-03"
+    },
+    {
+      "id": "T-09", "title": "LLM ile semptom çıkarımı (JSON şema, olumsuzlama)", "epic": "E1", "owner": "gurbet", "sprint": "S1", "req": "FR-02",
+      "description": "Türkçe anamnezden semptomları, yer/süre/şiddet bilgisini ve olumsuzlamayı ('ateşim yok') yapılandırılmış biçimde çıkaran modülü yazmak. Prompt'u ve örnekleri belgelemek.",
+      "acceptance": ["Çıktı list[Symptom] şemasına uyuyor", "Olumsuz ifadeler negated=True", "En az 10 örnek anamnez üzerinde test var", "Prompt sürümü kodda ve iz kaydında tutuluyor"],
+      "depends": "T-08"
+    },
+    {
+      "id": "T-10", "title": "SapBERT ile normalizasyon ve 'belirsiz' eşiği", "epic": "E1", "owner": "helin", "sprint": "S2", "req": "FR-03",
+      "description": "Çıkarılan her semptom ifadesini SapBERT embedding'iyle standart semptom listesindeki en yakın kavrama bağlamak; eşiğin altındakileri 'belirsiz' işaretlemek.",
+      "acceptance": ["Her Symptom'a cui ve confidence atanıyor", "Eşik değeri test verisiyle seçildi ve configs/default.yaml'a yazıldı", "Listedeki embedding'ler önbelleğe alınıyor"],
+      "depends": "T-07, T-09"
+    },
+    {
+      "id": "T-11", "title": "Semptom–hastalık ilişki tablosu (UMLS)", "epic": "E2", "owner": "gurbet", "sprint": "S2", "req": "FR-04",
+      "description": "Semptom CUI'leri ile hastalıklar arasındaki ilişkileri UMLS ve DDXPlus'tan çıkarıp ağırlıklı bir tablo oluşturmak; semptom listesinden aday tanı üreten fonksiyonu yazmak.",
+      "acceptance": ["data/processed/symptom_disease tablosu: cui, icd11, weight, source", "Semptom listesinden ilk 10–20 aday dönüyor", "Tekrar üretme betiği var"],
+      "depends": "T-07"
+    },
+    {
+      "id": "T-12", "title": "ICD-11 doğrulama ve ICD-10 eşlemesi", "epic": "E2", "owner": "gurbet", "sprint": "S3", "req": "FR-04",
+      "description": "Aday tanıların ICD-11 kodlarını yerel ICD-API ile doğrulamak, Türkçe/İngilizce adlarını almak ve WHO eşleme tablolarından ICD-10 karşılığını eklemek.",
+      "acceptance": ["Geçersiz kod listeden çıkıyor", "Her CandidateDiagnosis'ta icd10 alanı (varsa) dolu", "ICDClient için mock'lu testler var"],
+      "depends": "T-05, T-11"
+    },
+    {
+      "id": "T-13", "title": "LLM ile tanı sıralama ve gerekçe", "epic": "E2", "owner": "helin", "sprint": "S3", "req": "FR-04",
+      "description": "Aday tanıları hasta özetine göre LLM ile sıralamak; her biri için destekleyen ve çelişen semptomları ve kısa gerekçeyi yazdırmak. LLM yalnızca verilen adaylar arasından seçebilir.",
+      "acceptance": ["Çıktı list[CandidateDiagnosis], rank 1'den başlıyor", "Listede olmayan tanı dönerse atılıyor", "Mock LLM ile testler geçiyor"],
+      "depends": "T-08, T-11"
+    },
+    {
+      "id": "T-14", "title": "Kırmızı bayrak ve acil uyarı kuralları", "epic": "E2", "owner": "helin", "sprint": "S3", "req": "FR-05, FR-12",
+      "description": "Hayatı tehdit eden tanıların düşük sırada bile listede kalmasını ve acil semptom kombinasyonlarında uyarı verilmesini sağlayan kural tabanlı modülü yazmak (LLM kullanılmaz).",
+      "acceptance": ["Kırmızı bayrak tanı listesi kaynağıyla birlikte kodda", "red_flag=True olan tanı hiçbir zaman silinmiyor", "Acil kombinasyon testleri geçiyor"],
+      "depends": "T-11"
+    },
+    {
+      "id": "T-15", "title": "PubMed istemcisi (esearch/efetch, hız sınırlayıcı)", "epic": "E3", "owner": "helin", "sprint": "S1", "req": "NFR-06",
+      "description": "NCBI E-utilities ile PubMed araması ve kayıt çekme (başlık, özet, yayın tipi, MeSH, yıl) yapan PubMedClient'ı yazmak; api_key, tool ve email parametrelerini göndermek; saniyede 10 isteği aşmamak.",
+      "acceptance": ["esearch -> PMID listesi, efetch -> yapılandırılmış kayıtlar", "Hız sınırlayıcı ve yeniden deneme var", "Kayıtlı örnek XML ile ayrıştırma testleri geçiyor"],
+      "depends": "T-03"
+    },
+    {
+      "id": "T-16", "title": "Sorgu şablonları, parçalama, MedCPT embedding, ChromaDB indeksleme", "epic": "E3", "owner": "helin", "sprint": "S1", "req": "FR-06",
+      "description": "Her tanı için PubMed sorgu şablonu (MeSH + tanı/görüntüleme alt başlıkları + yayın tipi filtresi) yazmak; özetleri bölümlerine göre parçalamak; MedCPT Article Encoder ile embedding üretip ChromaDB'ye metadata ile yazmak. S2'de bitecek.",
+      "acceptance": ["scripts/build_index.py tanı listesi için indeksi kuruyor", "Her parça RetrievedChunk alanlarını taşıyor", "Basit bir sorguyla ilgili parçalar dönüyor"],
+      "depends": "T-15"
+    },
+    {
+      "id": "T-17", "title": "Atıflı üretim (prompt) ve alıntı doğrulayıcı", "epic": "E3", "owner": "gurbet", "sprint": "S2", "req": "FR-07, FR-08",
+      "description": "LLM'in yalnızca verilen RetrievedChunk'ları kullanarak her tanı için tetkik listesi yazmasını sağlamak; her öneriye PMID ve birebir alıntı eklemek; alıntısı kaynakta bulunmayan öneriyi silmek. Helin'in arama kodu hazır olana kadar elle hazırlanmış örnek parçalarla çalışılır. S3'te bitecek.",
+      "acceptance": ["Çıktı list[TestRecommendation]", "Doğrulayıcı alıntıyı kaynak metinde arıyor, bulamazsa öneriyi düşürüyor", "Atıfsız öneri hiçbir zaman çıktıya girmiyor", "Halüsinasyon örnekleriyle testler var"],
+      "depends": "T-08"
+    },
+    {
+      "id": "T-18", "title": "Qdrant'a geçiş, MedCPT + BM25 hibrit arama", "epic": "E3", "owner": "helin", "sprint": "S4", "req": "FR-06",
+      "description": "VectorStore adaptörünü Qdrant'a geçirmek; MedCPT Query Encoder ile yoğun arama ve BM25 ile anahtar kelime aramasını Reciprocal Rank Fusion ile birleştirmek; ICD koduna göre filtrelemek.",
+      "acceptance": ["Ayar değiştirerek ChromaDB/Qdrant arasında geçiş yapılabiliyor", "Hibrit arama tek başına yöntemlerden daha iyi Recall@10 veriyor (ölçüldü)", "Qdrant docker-compose'da"],
+      "depends": "T-16"
+    },
+    {
+      "id": "T-19", "title": "MedCPT cross-encoder ile yeniden sıralama", "epic": "E3", "owner": "gurbet", "sprint": "S4", "req": "FR-06",
+      "description": "Hibrit aramadan gelen ilk 50 parçayı MedCPT Cross-Encoder ile yeniden sıralayıp en iyi 5–8 parçayı üretim adımına vermek. S5'te bitecek.",
+      "acceptance": ["top_k_rerank ayarlanabilir", "Yeniden sıralamalı ve sıralamasız sonuçlar karşılaştırıldı", "CPU'da makul sürede çalışıyor (süre ölçüldü)"],
+      "depends": "T-18"
+    },
+    {
+      "id": "T-20", "title": "Canlı PubMed yedeği", "epic": "E3", "owner": "helin", "sprint": "S5", "req": "FR-09",
+      "description": "İndekste yeterli kanıt yoksa (skor eşiğin altındaysa) PubMed'e anlık sorgu atıp sonuçları hem kullanmak hem de indekse eklemek.",
+      "acceptance": ["Eşik configs'te", "Canlı sorgudan gelen parçalar indekse ekleniyor", "PubMed erişilemezse sistem 'yetersiz kanıt' diyerek devam ediyor"],
+      "depends": "T-15, T-18"
+    },
+    {
+      "id": "T-21", "title": "Streamlit arayüzü v1 (tek ekran)", "epic": "E4", "owner": "gurbet", "sprint": "S3", "req": "FR-01",
+      "description": "Anamnez, yaş ve cinsiyet girişi; semptomlar, aday tanılar ve tetkik önerilerini kaynak kartlarıyla gösteren tek ekranlı arayüz. Metinler locales/tr.json'dan okunur.",
+      "acceptance": ["Arayüz yalnızca FastAPI'yi çağırıyor", "Uyarı metni her sonucun üstünde", "Kaynak kartında PMID linki açılıyor"],
+      "depends": "T-25"
+    },
+    {
+      "id": "T-22", "title": "Kanıt düzeyi rozeti", "epic": "E4", "owner": "helin", "sprint": "S6", "req": "FR-10",
+      "description": "Yayın tipinden kanıt düzeyini kural tabanlı hesaplamak (kılavuz/meta-analiz/sistematik derleme = yüksek, RCT/kohort = orta, olgu sunumu/uzman görüşü = düşük) ve arayüzde göstermek.",
+      "acceptance": ["Eşleme tablosu kodda ve README'de", "Her Evidence'ta level dolu", "Arayüzde rozet görünüyor"],
+      "depends": "T-17, T-21"
+    },
+    {
+      "id": "T-23", "title": "JSON iz dışa aktarımı", "epic": "E4", "owner": "helin", "sprint": "S7", "req": "FR-11",
+      "description": "Bir analizin tüm izini (girdi, ara çıktılar, kullanılan PMID'ler, model adı, prompt sürümü, ayarlar) kaydetmek ve JSON olarak indirilebilir yapmak.",
+      "acceptance": ["GET /api/v1/analyses/{id} tam izi döndürüyor", "Arayüzde 'JSON indir' düğmesi var", "İz ile analiz tekrar üretilebiliyor"],
+      "depends": "T-25"
+    },
+    {
+      "id": "T-24", "title": "Türkçe özet ve dil dosyaları (i18n)", "epic": "E4", "owner": "gurbet", "sprint": "S7", "req": "FR-13, NFR-07",
+      "description": "İngilizce kaynak alıntılarının yanına LLM ile kısa Türkçe özet eklemek; arayüzdeki tüm metinlerin locales/ dosyalarından geldiğini doğrulamak.",
+      "acceptance": ["Kodda sabit Türkçe arayüz metni yok", "Dil ayarı değişince arayüz İngilizceye dönüyor", "Özetler önbelleğe alınıyor"],
+      "depends": "T-21"
+    },
+    {
+      "id": "T-25", "title": "FastAPI uç noktaları ve uçtan uca boru hattı", "epic": "E5", "owner": "ortak", "sprint": "S3", "req": "Tümü",
+      "description": "pipeline.py'de dört modülü sırayla çalıştırmak ve FastAPI uç noktalarını açmak (analyze, symptoms/extract, diagnoses/rank, tests/recommend, analyses/{id}, evidence/{pmid}, health).",
+      "acceptance": ["POST /api/v1/analyze uçtan uca çalışıyor", "/docs otomatik dokümantasyonu açılıyor", "Entegrasyon testi mock adaptörlerle geçiyor"],
+      "depends": "T-09, T-13, T-17"
+    },
+    {
+      "id": "T-26", "title": "DDXPlus -> Türkçe anamnez, test seti v1 (50 vaka)", "epic": "E5", "owner": "ortak", "sprint": "S2", "req": "-",
+      "description": "DDXPlus vakalarından LLM ile günlük dilde Türkçe anamnez metinleri üretmek; doğru tanıyı ve semptomları etiket olarak saklamak; bir kısmını elle kontrol etmek. S3'te bitecek.",
+      "acceptance": ["data/eval/test_v1.jsonl: anamnesis, gold_icd11, gold_symptoms, source", "En az 20 vaka elle kontrol edildi", "Üretim betiği ve prompt'u repoda"],
+      "depends": "T-06, T-08"
+    },
+    {
+      "id": "T-27", "title": "Test seti v2 (200 vaka), elle kontrol", "epic": "E5", "owner": "gurbet", "sprint": "S5", "req": "-",
+      "description": "Test setini farklı üslup ve tanılarla 200 vakaya genişletmek; dağılımı dengelemek; örneklem üzerinde elle kontrol yapmak. S6'da bitecek.",
+      "acceptance": ["data/eval/test_v2.jsonl", "Tanı dağılımı raporlandı", "En az 50 vaka elle kontrol edildi"],
+      "depends": "T-26"
+    },
+    {
+      "id": "T-28", "title": "Değerlendirme betiği ve ilk ölçüm (baseline)", "epic": "E5", "owner": "ortak", "sprint": "S3", "req": "NFR-08",
+      "description": "Semptom (P/R/F1), tanı (Top-1/Top-5), arama (Recall@10, nDCG@10) ve kanıt (alıntı doğrulama oranı) metriklerini hesaplayan betiği yazmak; MVP için ilk ölçümü almak.",
+      "acceptance": ["scripts/run_eval.py tek komutla çalışıyor", "Sonuçlar tarih, model ve ayarlarla results/ altına yazılıyor", "Baseline sonuçları README'de"],
+      "depends": "T-25, T-26"
+    },
+    {
+      "id": "T-29", "title": "Arama metrikleri için ilgili PMID seti", "epic": "E5", "owner": "helin", "sprint": "S5", "req": "-",
+      "description": "Test setindeki tanılar için ilgili PubMed makalelerini (ilgili PMID listesi) belirlemek; arama metriklerinin doğru cevabı olarak kullanmak.",
+      "acceptance": ["data/eval/relevant_pmids.jsonl", "Seçim ölçütleri belgelendi", "run_eval.py bu dosyayı kullanıyor"],
+      "depends": "T-16"
+    },
+    {
+      "id": "T-30", "title": "Karşılaştırma deneyleri", "epic": "E5", "owner": "ortak", "sprint": "S7", "req": "NFR-08",
+      "description": "Deneyler: (1) RAG'siz vs RAG'li LLM, (2) BM25 / MedCPT / hibrit / hibrit + yeniden sıralama, (3) Gemini vs yerel model. Her biri kendi modülünün deneyini yürütür. S9'da bitecek.",
+      "acceptance": ["Her deney configs/ altında bir ayar dosyasıyla tekrar üretilebiliyor", "Sonuç tabloları results/ altında", "Bulgular rapora girecek biçimde özetlendi"],
+      "depends": "T-28"
+    },
+    {
+      "id": "T-31", "title": "Bitirme raporu", "epic": "E6", "owner": "ortak", "sprint": "S8", "req": "-",
+      "description": "Bitirme raporunu yazmak; her kişi kendi parçalarının yöntem ve sonuç bölümlerini yazar, giriş/sonuç/sınırlılıklar birlikte yazılır. S11'de bitecek.",
+      "acceptance": ["Taslak S10 sonunda danışmana gönderildi", "Tüm tablolar results/ dosyalarından üretildi", "Kaynakça tamam"],
+      "depends": "T-30"
+    },
+    {
+      "id": "T-32", "title": "Sunum, poster, demo videosu", "epic": "E6", "owner": "ortak", "sprint": "S10", "req": "-",
+      "description": "Jüri sunumu, poster ve 3–5 dakikalık demo videosunu hazırlamak; demo için 3 hazır anamnez senaryosu seçmek. S11'de bitecek.",
+      "acceptance": ["Sunum ve poster hazır", "Demo videosu çekildi", "v1.0.0 sürümü etiketlendi"],
+      "depends": "T-31"
+    }
+  ]
+}

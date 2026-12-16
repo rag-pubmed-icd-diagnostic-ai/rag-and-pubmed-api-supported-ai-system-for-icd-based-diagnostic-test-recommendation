@@ -1,0 +1,13 @@
+{
+  "app.title": "Diagnostic Test Recommendation from Anamnesis",
+  "app.disclaimer": "This system is a research prototype and does not replace clinical judgement.",
+  "input.anamnesis": "Patient complaint (anamnesis)",
+  "input.age": "Age",
+  "input.sex": "Sex",
+  "action.analyze": "Analyze",
+  "result.symptoms": "Symptoms",
+  "result.diagnoses": "Possible diagnoses",
+  "result.tests": "Recommended tests",
+  "result.evidence": "Source",
+  "warning.emergency": "Emergency signs detected: please go to the emergency department."
+}

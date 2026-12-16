@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "anamnez"
+version = "0.0.1"
+description = "RAG and PubMed API-supported AI system for ICD-based diagnostic test recommendation from patient anamnesis"
+readme = "README.md"
+requires-python = ">=3.11"
+authors = [
+  { name = "Helin Mengüloğul" },
+  { name = "Gurbet Fidan" },
+]
+# Runtime dependencies are added by each task as it needs them (e.g. fastapi in T-25,
+# biopython in T-15, qdrant-client in T-18). Keep this list minimal and pinned in PRs.
+dependencies = [
+  "pydantic>=2",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest",
+  "pytest-cov",
+  "ruff",
+  "pre-commit",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]

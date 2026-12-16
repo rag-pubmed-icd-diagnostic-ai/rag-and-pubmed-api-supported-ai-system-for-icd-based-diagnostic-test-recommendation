@@ -1,0 +1,46 @@
+name: Görev
+description: Backlog'a yeni bir görev (T-xx) ekle
+title: "T-xx: "
+labels: ["type:task"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Açıklama
+      description: Ne yapılacak ve neden?
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Kabul kriterleri
+      description: Görev ne zaman "bitti" sayılır? Her madde test edilebilir olmalı.
+      value: |
+        - [ ]
+        - [ ]
+    validations:
+      required: true
+  - type: input
+    id: requirement
+    attributes:
+      label: İlgili gereksinim
+      placeholder: "FR-02, NFR-06"
+  - type: input
+    id: dependencies
+    attributes:
+      label: Bağımlılıklar
+      placeholder: "#12 (T-08), Gurbet'in standart semptom listesi"
+  - type: dropdown
+    id: epic
+    attributes:
+      label: Epic
+      options:
+        - E0 Hazırlık
+        - E1 Semptom çıkarımı
+        - E2 Aday tanılar
+        - E3 RAG ve kanıt
+        - E4 Açıklanabilirlik ve arayüz
+        - E5 Entegrasyon ve değerlendirme
+        - E6 Teslim
+    validations:
+      required: true
