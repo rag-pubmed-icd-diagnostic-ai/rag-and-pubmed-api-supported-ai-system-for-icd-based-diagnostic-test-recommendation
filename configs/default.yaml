@@ -1,0 +1,15 @@
+# Default experiment / pipeline settings. Secrets live in .env, never here.
+llm:
+  provider: gemini        # gemini | ollama
+symptoms:
+  link_threshold: null    # set in T-10 after the first measurements
+retrieval:
+  vector_store: chroma    # chroma (Phase 1) | qdrant (Phase 2)
+  top_k_dense: 50
+  top_k_bm25: 50
+  top_k_rerank: 8
+  pub_types: [Guideline, Practice Guideline, Review, Systematic Review, Meta-Analysis]
+  min_year: 2015
+eval:
+  dataset: data/eval/test_v1.jsonl
+  output_dir: results/

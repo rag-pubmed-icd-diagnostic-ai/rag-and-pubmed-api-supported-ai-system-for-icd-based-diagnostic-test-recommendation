@@ -1,0 +1,13 @@
+{
+  "app.title": "Anamnezden Tanısal Test Önerisi",
+  "app.disclaimer": "Bu sistem bir araştırma prototipidir ve hekim değerlendirmesinin yerini tutmaz.",
+  "input.anamnesis": "Hastanın şikâyeti (anamnez)",
+  "input.age": "Yaş",
+  "input.sex": "Cinsiyet",
+  "action.analyze": "Analiz et",
+  "result.symptoms": "Semptomlar",
+  "result.diagnoses": "Olası tanılar",
+  "result.tests": "Önerilen tetkikler",
+  "result.evidence": "Kaynak",
+  "warning.emergency": "Acil belirtiler var: lütfen acil servise başvurun."
+}
