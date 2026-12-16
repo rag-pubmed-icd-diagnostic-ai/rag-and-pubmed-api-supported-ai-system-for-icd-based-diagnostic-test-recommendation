@@ -1,14 +1,14 @@
 """Create labels, sprint milestones (S0-S11) and task issues (T-01..T-32) on GitHub.
 
-Requirements: GitHub CLI (`gh`) installed and logged in (`gh auth login`)
-with write access to the repo.
-To also add issues to a GitHub Projects board, the login needs the `project` scope:
-    gh auth refresh -s project
+Uses only the GitHub REST API through `gh api`, so it needs the GitHub CLI (`gh`)
+installed and logged in (`gh auth login`) with write access to the repo.
+Adding issues to a GitHub Projects board uses `gh project item-add`, which also needs
+the `project` scope:  gh auth refresh -s project
 
 Usage (from the repo root):
     python scripts/setup/create_github_issues.py --dry-run
     python scripts/setup/create_github_issues.py
-    python scripts/setup/create_github_issues.py \
+    python scripts/setup/create_github_issues.py \\
         --project-owner rag-pubmed-icd-diagnostic-ai --project-number 1
 
 The script is idempotent: existing labels are updated, existing milestones and issues
@@ -22,6 +22,7 @@ import json
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 REPO = (
@@ -41,15 +42,45 @@ EPIC_NAMES = {
 OWNER_NAMES = {"helin": "Helin", "gurbet": "Gurbet", "ortak": "Ortak (Helin + Gurbet)"}
 
 
-def gh(args: list[str], dry_run: bool, capture: bool = True) -> str:
+class GhError(RuntimeError):
+    pass
+
+
+def gh(args: list[str], dry_run: bool) -> str:
     """Run a gh command. In dry-run mode, print it and return an empty string."""
     if dry_run:
-        print("  [dry-run] gh " + " ".join(args))
+        print("  [dry-run] gh " + " ".join(args[:4]))
         return ""
-    result = subprocess.run(["gh", *args], capture_output=capture, text=True)
+    result = subprocess.run(["gh", *args], capture_output=True, text=True)
     if result.returncode != 0:
-        raise RuntimeError(f"gh {' '.join(args[:3])} ... failed:\n{result.stderr.strip()}")
+        raise GhError(result.stderr.strip() or result.stdout.strip())
     return result.stdout
+
+
+def api(method: str, path: str, payload: dict | None, dry_run: bool) -> object:
+    """Call the GitHub REST API with a JSON payload and return the parsed response."""
+    args = ["api", "-X", method, path]
+    if payload is not None:
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as tmp:
+            json.dump(payload, tmp, ensure_ascii=False)
+        args += ["--input", tmp.name]
+    out = gh(args, dry_run)
+    return json.loads(out) if out.strip() else None
+
+
+def get_all(path: str, dry_run: bool) -> list[dict]:
+    """GET every page of a list endpoint."""
+    if dry_run:
+        return []
+    items: list[dict] = []
+    page = 1
+    while True:
+        sep = "&" if "?" in path else "?"
+        chunk = api("GET", f"{path}{sep}per_page=100&page={page}", None, dry_run) or []
+        items += chunk
+        if len(chunk) < 100:
+            return items
+        page += 1
 
 
 def issue_body(task: dict) -> str:
@@ -74,122 +105,76 @@ def main() -> int:
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     parser.add_argument("--repo", default=REPO)
-    parser.add_argument(
-        "--dry-run", action="store_true", help="Print the gh commands without running them"
-    )
+    parser.add_argument("--dry-run", action="store_true", help="Print commands, change nothing")
     parser.add_argument("--no-assign", action="store_true", help="Do not set assignees")
-    parser.add_argument(
-        "--project-owner", help="Owner of a GitHub Projects (v2) board to add issues to"
-    )
+    parser.add_argument("--project-owner", help="Owner of a GitHub Projects board")
     parser.add_argument("--project-number", type=int, help="Number of that Projects board")
     args = parser.parse_args()
 
     data = json.loads(TASKS_FILE.read_text(encoding="utf-8"))
     repo, dry = args.repo, args.dry_run
+    base = f"repos/{repo}"
 
     print("1/4 Labels")
     for label in data["labels"]:
-        gh(
-            [
-                "label",
-                "create",
-                label["name"],
-                "--repo",
-                repo,
-                "--color",
-                label["color"],
-                "--description",
-                label["description"],
-                "--force",
-            ],
-            dry,
-        )
+        fields = {"color": label["color"], "description": label["description"]}
+        try:
+            api("POST", f"{base}/labels", {"name": label["name"], **fields}, dry)
+            print(f"  + {label['name']}")
+        except GhError:
+            api("PATCH", f"{base}/labels/{label['name']}", fields, dry)
+            print(f"  ~ {label['name']} (updated)")
 
     print("2/4 Milestones (sprints)")
-    existing_ms = set()
-    if not dry:
-        out = gh(
-            ["api", f"repos/{repo}/milestones?state=all&per_page=100", "--jq", ".[].title"], dry
-        )
-        existing_ms = set(out.split())
+    milestones = {m["title"]: m["number"] for m in get_all(f"{base}/milestones?state=all", dry)}
     for ms in data["milestones"]:
-        if ms["title"] in existing_ms:
+        if ms["title"] in milestones:
             print(f"  skip {ms['title']} (exists)")
             continue
-        gh(
-            [
-                "api",
-                f"repos/{repo}/milestones",
-                "-f",
-                f"title={ms['title']}",
-                "-f",
-                f"due_on={ms['due']}T20:59:59Z",
-                "-f",
-                f"description={ms['description']}",
-            ],
-            dry,
-        )
+        payload = {
+            "title": ms["title"],
+            "due_on": f"{ms['due']}T20:59:59Z",  # 23:59:59 Istanbul time
+            "description": ms["description"],
+        }
+        created = api("POST", f"{base}/milestones", payload, dry)
+        if created:
+            milestones[ms["title"]] = created["number"]
+        print(f"  + {ms['title']}")
 
     print("3/4 Issues")
     existing: dict[str, int] = {}
-    if not dry:
-        out = gh(
-            [
-                "issue",
-                "list",
-                "--repo",
-                repo,
-                "--state",
-                "all",
-                "--limit",
-                "500",
-                "--json",
-                "number,title",
-            ],
-            dry,
-        )
-        for item in json.loads(out or "[]"):
-            match = re.match(r"(T-\d+):", item["title"])
-            if match:
-                existing[match.group(1)] = item["number"]
+    for item in get_all(f"{base}/issues?state=all", dry):
+        match = re.match(r"(T-\d+):", item["title"])
+        if match and "pull_request" not in item:
+            existing[match.group(1)] = item["number"]
 
     people = data["people"]
     for task in data["tasks"]:
         if task["id"] in existing:
             print(f"  skip {task['id']} (#{existing[task['id']]})")
             continue
-        cmd = [
-            "issue",
-            "create",
-            "--repo",
-            repo,
-            "--title",
-            f"{task['id']}: {task['title']}",
-            "--body",
-            issue_body(task),
-            "--label",
-            f"type:task,epic:{task['epic']},owner:{task['owner']}",
-            "--milestone",
-            task["sprint"],
-        ]
+        payload = {
+            "title": f"{task['id']}: {task['title']}",
+            "body": issue_body(task),
+            "labels": ["type:task", f"epic:{task['epic']}", f"owner:{task['owner']}"],
+            "milestone": milestones.get(task["sprint"]),
+        }
         if not args.no_assign:
-            assignees = (
-                list(people.values()) if task["owner"] == "ortak" else [people[task["owner"]]]
-            )
-            cmd += ["--assignee", ",".join(assignees)]
+            owners = people.values() if task["owner"] == "ortak" else [people[task["owner"]]]
+            payload["assignees"] = list(owners)
         try:
-            url = gh(cmd, dry).strip()
-        except RuntimeError as err:
-            if args.no_assign or "--assignee" not in cmd:
+            created = api("POST", f"{base}/issues", payload, dry)
+        except GhError as err:
+            if "assignees" not in payload:
                 raise
-            print(f"  ! {task['id']}: assignee failed, retrying without it ({err})")
-            idx = cmd.index("--assignee")
-            url = gh(cmd[:idx] + cmd[idx + 2 :], dry).strip()
-        if url:
-            existing[task["id"]] = int(url.rstrip("/").split("/")[-1])
-            print(f"  + {task['id']} -> {url}")
+            print(f"  ! {task['id']}: assignee rejected, creating without it ({err})")
+            payload.pop("assignees")
+            created = api("POST", f"{base}/issues", payload, dry)
+        if created:
+            existing[task["id"]] = created["number"]
+            print(f"  + {task['id']} -> #{created['number']}")
 
-    print("4/4 Links and board")
+    print("4/4 Dependency links and board")
     if not dry:
         for task in data["tasks"]:
             if not task["depends"] or task["id"] not in existing:
@@ -204,7 +189,8 @@ def main() -> int:
                 task["depends"],
             )
             body = issue_body({**task, "depends": linked})
-            gh(["issue", "edit", str(existing[task["id"]]), "--repo", repo, "--body", body], dry)
+            api("PATCH", f"{base}/issues/{existing[task['id']]}", {"body": body}, dry)
+        print("  dependencies linked")
     if args.project_owner and args.project_number:
         for tid, number in sorted(existing.items()):
             url = f"https://github.com/{repo}/issues/{number}"
